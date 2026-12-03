@@ -27,7 +27,7 @@ La capa de datos valida todas las baterías antes de reemplazar SQLite: deben es
 
 ## Entrega
 
-Los cuatro pedidos están en commits separados y ordenados en la rama `fix/anden-requests`. [EXPLICACION.md](EXPLICACION.md) resume las correcciones, la decisión de arquitectura y dos pruebas efectuadas en ocho líneas. Las capturas se omitieron por indicación del usuario. No se modificó el simulador ni se reemplazaron MVVM, Retrofit, SQLite, XML o Compose.
+Los cuatro pedidos están en commits separados y ordenados en la rama `fix/anden-requests`. No se modificó el simulador ni se reemplazaron MVVM, Retrofit, SQLite, XML o Compose.
 
 ## Comprobaciones UI
 
