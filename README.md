@@ -9,4 +9,20 @@ Un operador consulta la última ronda de robots de servicio y abre una ficha. El
 3. Tocá Actualizar flota. Deben aparecer tres unidades. Abrí G1-02 y verificá Recepción, 76 %. En el AVD, Extended controls → Virtual sensors permite variar la inclinación del teléfono.
 4. Para cambiar de ronda, detené el servidor con Ctrl+C y reinicialo con el argumento b, invalida o vacia. Actualizá desde el móvil. Con el servidor detenido podés ensayar desconexión. Restablecé la ronda a antes de empezar.
 
+## Priorizar visitas
+
+Activá **Solo batería baja** para ver únicamente unidades con menos de 30 % (30 % no se incluye). El contador indica las unidades visibles. Al desmarcarlo vuelve la ronda completa, incluso sin red. La selección se conserva al rotar el teléfono; no se exige conservarla al cerrar el proceso. El ViewModel mantiene la ronda completa y deriva la lista visible: filtrar no modifica SQLite ni la ficha abierta.
+
+## Comprobación UI del ítem 1
+
+**Advertencia: la prueba borra únicamente los datos de `ar.edu.anden`. Usá una instalación debug descartable, no una app con registros que quieras conservar.** Requiere Python 3 (solo stdlib), un emulador iniciado y la app instalada. No instala dependencias ni genera capturas.
+
+```sh
+ANDROID_HOME=/Users/tino/Library/Android/sdk ./gradlew :app:assembleDebug --console=plain
+/Users/tino/Library/Android/sdk/platform-tools/adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
+ANDROID_HOME=/Users/tino/Library/Android/sdk python3 checks/device_checks.py item1
+```
+
+Podés definir `ANDROID_SERIAL` para otro emulador descartable y adaptar `ANDROID_HOME` a tu SDK. La prueba usa el `Handler` y las rondas del simulador real en `127.0.0.1:8766`, redirige temporalmente el puerto 8765 del dispositivo y restaura la redirección y la configuración de rotación al terminar. No detiene el simulador habitual del host en 8765. Comprueba filas y contador exactos, el límite 29/30/76, rotación real, recuperación de todas las filas sin red y actualización a B. Los helpers `Device` (árbol UiAutomator, pulsaciones, esperas, filas y rotación) y `Simulator.select` permiten extender las pruebas a los siguientes ítems.
+
 La API GET /fleet devuelve un arreglo JSON con id, sector y battery (entero porcentual). Cada respuesta representa el conjunto completo del momento. El cliente reemplaza su copia SQLite al actualizar. En cada arranque muestra la copia local. No se requiere robot físico, clave ni cuenta.

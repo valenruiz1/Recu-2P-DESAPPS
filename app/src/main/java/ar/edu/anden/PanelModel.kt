@@ -15,8 +15,12 @@ data class PanelState(
     val rows: List<Robot> = emptyList(),
     val detail: Robot? = null,
     val busy: Boolean = false,
-    val status: String = ""
-)
+    val status: String = "",
+    val lowBatteryOnly: Boolean = false
+) {
+    val visibleRows: List<Robot>
+        get() = if (lowBatteryOnly) rows.filter { it.battery < 30 } else rows
+}
 
 class PanelModel(app: Application) : AndroidViewModel(app) {
     private val repo = FleetRepository(app)
@@ -26,6 +30,8 @@ class PanelModel(app: Application) : AndroidViewModel(app) {
     init { load(false) }
 
     fun inspect(robot: Robot) = current.update { it.copy(detail = robot) }
+
+    fun setLowBatteryOnly(enabled: Boolean) = current.update { it.copy(lowBatteryOnly = enabled) }
 
     fun load(remote: Boolean) {
         if (current.value.busy) return

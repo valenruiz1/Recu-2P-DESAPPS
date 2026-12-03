@@ -13,8 +13,8 @@ S7. "Agregá capturas de pantalla con la evidencia de las funcionalidades implem
 S8. "la idea es hacer cada uno de los items empezando desde el 1 hasta el 4 e ir comitteandolos en mi github desktop"
 
 ## Tasks
-T0 | S5,S8 | inline | in_progress | Restore the flattened ZIP to a standard Android project and establish a runnable baseline; commit pending.
-T1 | S1,S5,S8 | delegated (context backstop) | pending | Observable local filter and rotation check; own commit pending.
+T0 | S5,S8 | inline | done | Standard Android layout restored; commit cec30fc. Original assembleDebug passed; installed and launched on API37 emulator, DEMO-01 and live XML tilt visible. Simulator A returns the expected 3 robots.
+T1 | S1,S5,S8 | delegated (context backstop) | done | RED missing filter observed; GREEN build/install and public UI checks passed twice, including 29/30 boundary, real rotation and offline restore. Commit: this work unit (hash recorded in next log update).
 T2 | S2,S5,S8 | inline | pending | Resolve detail from selected identity and current full snapshot; own commit pending.
 T3 | S3,S5,S8 | inline | pending | Durable idempotent inspection record, non-destructive SQLite upgrade; own commit pending. Risk: item 1 (database migration).
 T4 | S4,S5,S8 | inline | pending | Validate external snapshots before writes; reject atomically and retain valid cache; own commit pending. Risk: item 1 (persisted data integrity).
