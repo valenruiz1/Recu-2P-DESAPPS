@@ -17,6 +17,10 @@ Activá **Solo batería baja** para ver únicamente unidades con menos de 30 % (
 
 La ficha se obtiene por el id seleccionado desde la ronda completa actual, no desde una copia del robot ni desde la lista filtrada. G1-02 pasa de Recepción, 76 % en A a Ascensor, 22 % en B sin cerrar su ficha. Si el id desaparece de la ronda, se elimina la selección; volver a una ronda que lo contenga no reabre la ficha automáticamente. El filtro solo modifica la lista.
 
+## Recordar la inspección
+
+Desde la ficha, **Marcar como revisada** guarda una revisión por id. Repetir la acción no la desmarca ni duplica el registro. La condición **Revisada / Sin revisar** se consulta desde SQLite al abrir la ficha y se mantiene al actualizar la ronda y al reiniciar el proceso sin red. Las revisiones viven en una tabla separada del catálogo remoto; reemplazar la ronda no las elimina. La actualización del esquema v1 → v2 crea esa tabla sin borrar `fleet`.
+
 ## Comprobaciones UI
 
 **Advertencia: la prueba borra únicamente los datos de `ar.edu.anden`. Usá una instalación debug descartable, no una app con registros que quieras conservar.** Requiere Python 3 (solo stdlib), un emulador iniciado y la app instalada. No instala dependencias ni genera capturas.
@@ -26,6 +30,9 @@ ANDROID_HOME=/Users/tino/Library/Android/sdk ./gradlew :app:assembleDebug --cons
 /Users/tino/Library/Android/sdk/platform-tools/adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
 ANDROID_HOME=/Users/tino/Library/Android/sdk python3 checks/device_checks.py item1
 ANDROID_HOME=/Users/tino/Library/Android/sdk python3 checks/device_checks.py item2
+ANDROID_HOME=/Users/tino/Library/Android/sdk python3 checks/device_checks.py item3
+# Con un APK anterior (esquema v1), comprueba también la actualización instalada:
+ANDROID_HOME=/Users/tino/Library/Android/sdk python3 checks/device_checks.py item3 --upgrade-from /ruta/al/anden-v1.apk
 ```
 
 Podés definir `ANDROID_SERIAL` para otro emulador descartable y adaptar `ANDROID_HOME` a tu SDK. La prueba usa el `Handler` y las rondas del simulador real en `127.0.0.1:8766`, redirige temporalmente el puerto 8765 del dispositivo y restaura la redirección y la configuración de rotación al terminar. No detiene el simulador habitual del host en 8765. Comprueba filas y contador exactos, el límite 29/30/76, rotación real, recuperación de todas las filas sin red y actualización a B. El ítem 2 comprueba la ficha fuera del filtro, su actualización A → B y el cierre de la selección retirada. Los helpers `Device` (árbol UiAutomator, pulsaciones, esperas, filas y rotación) y `Simulator.select` permiten extender las pruebas a los siguientes ítems.

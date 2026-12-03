@@ -15,8 +15,8 @@ S8. "la idea es hacer cada uno de los items empezando desde el 1 hasta el 4 e ir
 ## Tasks
 T0 | S5,S8 | inline | done | Standard Android layout restored; commit cec30fc. Original assembleDebug passed; installed and launched on API37 emulator, DEMO-01 and live XML tilt visible. Simulator A returns the expected 3 robots.
 T1 | S1,S5,S8 | delegated (context backstop) | done | RED missing filter observed; GREEN build/install and public UI checks passed twice, including 29/30 boundary, real rotation and offline restore. Commit: 441cd1f. Native review review-1b4b66e8ebf86edd approved and acknowledgement burned authority for that exact commit.
-T2 | S2,S5,S8 | inline | done | RED stale detail reproduced; GREEN assemble/install and item2 UI passed (A→B current detail, filter independence, retired selection closed and not reopened). Commit: this work unit.
-T3 | S3,S5,S8 | inline | pending | Durable idempotent inspection record, non-destructive SQLite upgrade; own commit pending. Risk: item 1 (database migration).
+T2 | S2,S5,S8 | inline | done | RED stale detail reproduced; GREEN assemble/install and item2 UI passed (A→B current detail, filter independence, retired selection closed and not reopened). Commit: 502dd08. Native review review-a1c5630af136655a approved and acknowledgement burned authority for that exact commit.
+T3 | S3,S5,S8 | inline | in_progress | RED missing review controls observed. Added independent inspections table keyed by robot id with additive v1→v2 upgrade; build and real installed-upgrade/offline/repeated-mark GREEN checks running. Risk: item 1 (database migration).
 T4 | S4,S5,S8 | inline | pending | Validate external snapshots before writes; reject atomically and retain valid cache; own commit pending. Risk: item 1 (persisted data integrity).
 T5 | S6,S7 | inline plus independent verifier | pending | Full functional checks, screenshots and <=8-line decision note; evidence pending.
 

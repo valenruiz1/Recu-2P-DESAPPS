@@ -237,9 +237,68 @@ def item2(device, simulator):
     print("PASS: desaparece GO2-07, se cierra la ficha y no revive al volver a A", flush=True)
 
 
+def item3(device, simulator):
+    device.tap("Actualizar flota")
+    device.expect_rows(ALL_A)
+    device.tap("G1-02 · Recepción · 76%")
+    device.expect_text("Sin revisar")
+    device.tap("Marcar como revisada")
+    device.expect_text("Revisada")
+    device.tap("Marcar como revisada")
+    device.expect_text("Revisada")
+    device.tap("AMR-03 · Depósito · 30%")
+    device.expect_text("Sin revisar")
+    device.tap("G1-02 · Recepción · 76%")
+    device.expect_text("Revisada")
+    print("PASS: revisión por id, reabrir ficha y doble marcado idempotente", flush=True)
+
+    simulator.select("b")
+    device.tap("Actualizar flota")
+    device.expect_rows({"G1-02 · Ascensor · 22%", "AMR-03 · Carga · 85%"})
+    device.expect_text("Ascensor · Batería 22%")
+    device.expect_text("Revisada")
+    simulator.stop()
+    device.adb("shell", "am", "force-stop", PACKAGE)
+    device.adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.PanelActivity")
+    device.expect_text("Copia local")
+    device.expect_rows({"G1-02 · Ascensor · 22%", "AMR-03 · Carga · 85%"})
+    device.tap("G1-02 · Ascensor · 22%")
+    device.expect_text("Revisada")
+    device.tap("Marcar como revisada")
+    device.expect_text("Revisada")
+    device.tap("AMR-03 · Carga · 85%")
+    device.expect_text("Sin revisar")
+    device.tap("G1-02 · Ascensor · 22%")
+    device.expect_text("Revisada")
+    print("PASS: revisión y ronda B conservadas al reiniciar el proceso sin red", flush=True)
+
+
+def verify_upgrade(device, simulator, old_apk, current_apk):
+    assert Path(old_apk).is_file() and Path(current_apk).is_file(), "Faltan APK de prueba"
+    device.adb("install", "-r", str(Path(old_apk).resolve()))
+    device.adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.PanelActivity")
+    device.expect_rows({"DEMO-01 · Taller (muestra) · 68%"})
+    device.tap("Actualizar flota")
+    device.expect_rows(ALL_A)
+    simulator.stop()
+    device.adb("install", "-r", str(Path(current_apk).resolve()))
+    device.adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.PanelActivity")
+    device.expect_text("Copia local")
+    device.expect_rows(ALL_A)
+    device.tap("G1-02 · Recepción · 76%")
+    device.expect_text("Sin revisar")
+    device.tap("Marcar como revisada")
+    device.expect_text("Revisada")
+    print("PASS: actualización instalada SQLite v1→v2 sin borrar la ronda A y revisión operativa sin red", flush=True)
+    simulator.start()
+    device.adb("shell", "pm", "clear", PACKAGE)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("item", choices=["item1", "item2"])
+    parser.add_argument("item", choices=["item1", "item2", "item3"])
+    parser.add_argument("--upgrade-from", type=Path, help="APK anterior con SQLite v1; prueba actualización instalada")
+    parser.add_argument("--current-apk", type=Path, default=ROOT / "app/build/outputs/apk/debug/app-debug.apk")
     args = parser.parse_args()
     device = Device()
     simulator = Simulator()
@@ -260,6 +319,8 @@ def main():
         print(f"ADVERTENCIA: se borran SOLO los datos de {PACKAGE} en {device.serial}", flush=True)
         assert device.adb("shell", "pm", "clear", PACKAGE) == "Success"
         device.rotate(0)
+        if args.upgrade_from:
+            verify_upgrade(device, simulator, args.upgrade_from, args.current_apk)
         device.adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.PanelActivity")
         globals()[args.item](device, simulator)
         print(f"PASS: {args.item}", flush=True)

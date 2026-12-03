@@ -37,23 +37,35 @@ class PanelModel(app: Application) : AndroidViewModel(app) {
 
     fun setLowBatteryOnly(enabled: Boolean) = current.update { it.copy(lowBatteryOnly = enabled) }
 
-    fun load(remote: Boolean) {
+    fun load(remote: Boolean) = perform(
+        status = if (remote) "Actualización recibida" else "Copia local",
+        failure = "Lectura fallida. Podés reintentar."
+    ) { if (remote) repo.refresh() else repo.local() }
+
+    fun markReviewed() {
+        val id = current.value.detail?.id ?: return
+        perform("Revisión guardada", "No se pudo guardar la revisión. Podés reintentar.") {
+            repo.markReviewed(id)
+        }
+    }
+
+    private fun perform(status: String, failure: String, operation: suspend () -> List<Robot>) {
         if (current.value.busy) return
         current.update { it.copy(busy = true) }
         viewModelScope.launch {
             try {
-                val rows = withContext(Dispatchers.IO) { if (remote) repo.refresh() else repo.local() }
+                val rows = withContext(Dispatchers.IO) { operation() }
                 current.update { previous ->
                     previous.copy(
                         rows = rows,
                         selectedId = previous.selectedId?.takeIf { id -> rows.any { it.id == id } },
-                        status = if (remote) "Actualización recibida" else "Copia local"
+                        status = status
                     )
                 }
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Exception) {
-                current.update { it.copy(status = "Lectura fallida. Podés reintentar.") }
+                current.update { it.copy(status = failure) }
             } finally {
                 current.update { it.copy(busy = false) }
             }
