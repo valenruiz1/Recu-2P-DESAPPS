@@ -21,6 +21,10 @@ La ficha se obtiene por el id seleccionado desde la ronda completa actual, no de
 
 Desde la ficha, **Marcar como revisada** guarda una revisión por id. Repetir la acción no la desmarca ni duplica el registro. La condición **Revisada / Sin revisar** se consulta desde SQLite al abrir la ficha y se mantiene al actualizar la ronda y al reiniciar el proceso sin red. Las revisiones viven en una tabla separada del catálogo remoto; reemplazar la ronda no las elimina. La actualización del esquema v1 → v2 crea esa tabla sin borrar `fleet`.
 
+## Proteger el registro
+
+La capa de datos valida todas las baterías antes de reemplazar SQLite: deben estar en `0..100`, incluidos ambos límites. Si una unidad es inválida, se rechaza la ronda completa y se informa su id y batería; lista, ficha y revisiones conservan la última copia válida, incluso al reiniciar sin red. Una respuesta `[]` es válida y reemplaza la ronda por cero unidades. La descarga no escribe datos parciales.
+
 ## Comprobaciones UI
 
 **Advertencia: la prueba borra únicamente los datos de `ar.edu.anden`. Usá una instalación debug descartable, no una app con registros que quieras conservar.** Requiere Python 3 (solo stdlib), un emulador iniciado y la app instalada. No instala dependencias ni genera capturas.
@@ -31,6 +35,7 @@ ANDROID_HOME=/Users/tino/Library/Android/sdk ./gradlew :app:assembleDebug --cons
 ANDROID_HOME=/Users/tino/Library/Android/sdk python3 checks/device_checks.py item1
 ANDROID_HOME=/Users/tino/Library/Android/sdk python3 checks/device_checks.py item2
 ANDROID_HOME=/Users/tino/Library/Android/sdk python3 checks/device_checks.py item3
+ANDROID_HOME=/Users/tino/Library/Android/sdk python3 checks/device_checks.py item4
 # Con un APK anterior (esquema v1), comprueba también la actualización instalada:
 ANDROID_HOME=/Users/tino/Library/Android/sdk python3 checks/device_checks.py item3 --upgrade-from /ruta/al/anden-v1.apk
 ```

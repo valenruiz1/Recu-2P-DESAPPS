@@ -64,6 +64,10 @@ class FleetStore(context: Context) : SQLiteOpenHelper(context, "anden.db", null,
     }
 }
 
+class InvalidRoundException(robot: Robot) : IllegalArgumentException(
+    "Ronda rechazada: batería de ${robot.id} fuera de 0..100 (${robot.battery}%). Se conserva la copia válida."
+)
+
 class FleetRepository(context: Context) {
     private val store = FleetStore(context)
     private val api = Retrofit.Builder().baseUrl("http://localhost:8765/")
@@ -75,7 +79,10 @@ class FleetRepository(context: Context) {
         return local()
     }
     suspend fun refresh(): List<Robot> {
-        store.replace(api.read())
+        val rows = api.read()
+        // Validar la respuesta completa antes de abrir la transacción o borrar la copia válida.
+        rows.firstOrNull { it.battery !in 0..100 }?.let { throw InvalidRoundException(it) }
+        store.replace(rows)
         return local()
     }
     fun close() = store.close()

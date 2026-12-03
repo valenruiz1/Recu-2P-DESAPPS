@@ -294,9 +294,67 @@ def verify_upgrade(device, simulator, old_apk, current_apk):
     device.adb("shell", "pm", "clear", PACKAGE)
 
 
+def item4(device, simulator):
+    device.tap("Actualizar flota")
+    device.expect_rows(ALL_A)
+    device.tap("G1-02 · Recepción · 76%")
+    device.tap("Marcar como revisada")
+    device.expect_text("Revisada")
+    simulator.select("invalida")
+    device.tap("Actualizar flota")
+    device.expect_text("Ronda rechazada: batería de AMR-03 fuera de 0..100 (145%). Se conserva la copia válida.")
+    device.expect_rows(ALL_A)
+    device.expect_text("Recepción · Batería 76%")
+    device.expect_text("Revisada")
+    print("PASS: invalida rechazada completa; filas, ficha y revisión de A intactas", flush=True)
+
+    simulator.stop()
+    device.adb("shell", "am", "force-stop", PACKAGE)
+    device.adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.PanelActivity")
+    device.expect_text("Copia local")
+    device.expect_rows(ALL_A)
+    device.tap("G1-02 · Recepción · 76%")
+    device.expect_text("Revisada")
+    print("PASS: rechazo conserva la última ronda válida y revisión al reiniciar sin red", flush=True)
+    simulator.start()
+
+    for value in (-1, 101):
+        name = f"fuera-{value}"
+        simulator.module.ROUNDS[name] = [("G1-02", "Otro sector", 22), ("AMR-03", "Carga", value)]
+        simulator.select(name)
+        device.tap("Actualizar flota")
+        device.expect_text(f"Ronda rechazada: batería de AMR-03 fuera de 0..100 ({value}%). Se conserva la copia válida.")
+        device.expect_rows(ALL_A)
+        device.expect_text("Recepción · Batería 76%")
+        device.expect_text("Revisada")
+    print("PASS: -1 y 101 rechazados sin actualización parcial del robot válido", flush=True)
+
+    simulator.module.ROUNDS["limites"] = [("G1-02", "Ascensor", 0), ("AMR-03", "Carga", 100)]
+    simulator.select("limites")
+    device.tap("Actualizar flota")
+    device.expect_text("Actualización recibida")
+    device.expect_rows({"G1-02 · Ascensor · 0%", "AMR-03 · Carga · 100%"})
+    device.expect_text("Ascensor · Batería 0%")
+    device.expect_text("Revisada")
+    print("PASS: 0 y 100 aceptados; una ronda válida actualiza la ficha y conserva revisión", flush=True)
+
+    simulator.select("vacia")
+    device.tap("Actualizar flota")
+    device.expect_text("Actualización recibida")
+    device.expect_rows(set())
+    device.wait(lambda t: not any(n.get("text", "").startswith("Ficha ·")
+                                 for n in t.iter("node")), "ronda vacía cierra ficha")
+    simulator.stop()
+    device.adb("shell", "am", "force-stop", PACKAGE)
+    device.adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/.PanelActivity")
+    device.expect_text("Copia local")
+    device.expect_rows(set())
+    print("PASS: vacia aceptada, ficha cerrada y cero unidades conservadas al reiniciar sin red", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("item", choices=["item1", "item2", "item3"])
+    parser.add_argument("item", choices=["item1", "item2", "item3", "item4"])
     parser.add_argument("--upgrade-from", type=Path, help="APK anterior con SQLite v1; prueba actualización instalada")
     parser.add_argument("--current-apk", type=Path, default=ROOT / "app/build/outputs/apk/debug/app-debug.apk")
     args = parser.parse_args()
