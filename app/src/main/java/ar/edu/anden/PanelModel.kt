@@ -13,11 +13,15 @@ import kotlinx.coroutines.withContext
 
 data class PanelState(
     val rows: List<Robot> = emptyList(),
-    val detail: Robot? = null,
+    val selectedId: String? = null,
     val busy: Boolean = false,
     val status: String = "",
     val lowBatteryOnly: Boolean = false
 ) {
+    // La ficha se resuelve desde la ronda completa, nunca desde la lista filtrada.
+    val detail: Robot?
+        get() = rows.find { it.id == selectedId }
+
     val visibleRows: List<Robot>
         get() = if (lowBatteryOnly) rows.filter { it.battery < 30 } else rows
 }
@@ -29,7 +33,7 @@ class PanelModel(app: Application) : AndroidViewModel(app) {
 
     init { load(false) }
 
-    fun inspect(robot: Robot) = current.update { it.copy(detail = robot) }
+    fun inspect(robot: Robot) = current.update { it.copy(selectedId = robot.id) }
 
     fun setLowBatteryOnly(enabled: Boolean) = current.update { it.copy(lowBatteryOnly = enabled) }
 
@@ -39,7 +43,13 @@ class PanelModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val rows = withContext(Dispatchers.IO) { if (remote) repo.refresh() else repo.local() }
-                current.update { it.copy(rows = rows, status = if (remote) "Actualización recibida" else "Copia local") }
+                current.update { previous ->
+                    previous.copy(
+                        rows = rows,
+                        selectedId = previous.selectedId?.takeIf { id -> rows.any { it.id == id } },
+                        status = if (remote) "Actualización recibida" else "Copia local"
+                    )
+                }
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Exception) {

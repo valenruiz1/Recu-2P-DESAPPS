@@ -199,9 +199,47 @@ def item1(device, simulator):
     print("PASS: ficha original, filas sin confundir detalle y cabecera XML con sensor", flush=True)
 
 
+def item2(device, simulator):
+    device.tap("Actualizar flota")
+    device.expect_rows(ALL_A)
+    device.tap("G1-02 · Recepción · 76%")
+    device.expect_text("Ficha · G1-02")
+    device.expect_text("Recepción · Batería 76%")
+    device.tap("Solo batería baja")
+    device.expect_rows(LOW_A)
+    device.expect_text("Ficha · G1-02")
+    device.expect_text("Recepción · Batería 76%")
+    print("PASS: filtrar no cierra ni cambia la ficha fuera del filtro", flush=True)
+
+    simulator.select("b")
+    device.tap("Actualizar flota")
+    device.expect_rows({"G1-02 · Ascensor · 22%"})
+    device.expect_text("Ficha · G1-02")
+    device.expect_text("Ascensor · Batería 22%")
+    print("PASS: la ficha sigue el id G1-02 de A a B, con sector y batería actuales", flush=True)
+
+    device.tap("Solo batería baja")
+    simulator.select("a")
+    device.tap("Actualizar flota")
+    device.expect_rows(ALL_A)
+    device.tap("GO2-07 · Pasillo · 29%")
+    device.expect_text("Ficha · GO2-07")
+    simulator.select("b")
+    device.tap("Actualizar flota")
+    device.expect_rows({"G1-02 · Ascensor · 22%", "AMR-03 · Carga · 85%"})
+    device.wait(lambda t: not any(n.get("text", "").startswith("Ficha ·")
+                                 for n in t.iter("node")), "ficha retirada cerrada")
+    simulator.select("a")
+    device.tap("Actualizar flota")
+    device.expect_rows(ALL_A)
+    device.wait(lambda t: not any(n.get("text", "").startswith("Ficha ·")
+                                 for n in t.iter("node")), "la selección retirada no reaparece sola")
+    print("PASS: desaparece GO2-07, se cierra la ficha y no revive al volver a A", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("item", choices=["item1"])
+    parser.add_argument("item", choices=["item1", "item2"])
     args = parser.parse_args()
     device = Device()
     simulator = Simulator()

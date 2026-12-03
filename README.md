@@ -13,7 +13,11 @@ Un operador consulta la última ronda de robots de servicio y abre una ficha. El
 
 Activá **Solo batería baja** para ver únicamente unidades con menos de 30 % (30 % no se incluye). El contador indica las unidades visibles. Al desmarcarlo vuelve la ronda completa, incluso sin red. La selección se conserva al rotar el teléfono; no se exige conservarla al cerrar el proceso. El ViewModel mantiene la ronda completa y deriva la lista visible: filtrar no modifica SQLite ni la ficha abierta.
 
-## Comprobación UI del ítem 1
+## Seguir una unidad entre rondas
+
+La ficha se obtiene por el id seleccionado desde la ronda completa actual, no desde una copia del robot ni desde la lista filtrada. G1-02 pasa de Recepción, 76 % en A a Ascensor, 22 % en B sin cerrar su ficha. Si el id desaparece de la ronda, se elimina la selección; volver a una ronda que lo contenga no reabre la ficha automáticamente. El filtro solo modifica la lista.
+
+## Comprobaciones UI
 
 **Advertencia: la prueba borra únicamente los datos de `ar.edu.anden`. Usá una instalación debug descartable, no una app con registros que quieras conservar.** Requiere Python 3 (solo stdlib), un emulador iniciado y la app instalada. No instala dependencias ni genera capturas.
 
@@ -21,8 +25,9 @@ Activá **Solo batería baja** para ver únicamente unidades con menos de 30 % (
 ANDROID_HOME=/Users/tino/Library/Android/sdk ./gradlew :app:assembleDebug --console=plain
 /Users/tino/Library/Android/sdk/platform-tools/adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
 ANDROID_HOME=/Users/tino/Library/Android/sdk python3 checks/device_checks.py item1
+ANDROID_HOME=/Users/tino/Library/Android/sdk python3 checks/device_checks.py item2
 ```
 
-Podés definir `ANDROID_SERIAL` para otro emulador descartable y adaptar `ANDROID_HOME` a tu SDK. La prueba usa el `Handler` y las rondas del simulador real en `127.0.0.1:8766`, redirige temporalmente el puerto 8765 del dispositivo y restaura la redirección y la configuración de rotación al terminar. No detiene el simulador habitual del host en 8765. Comprueba filas y contador exactos, el límite 29/30/76, rotación real, recuperación de todas las filas sin red y actualización a B. Los helpers `Device` (árbol UiAutomator, pulsaciones, esperas, filas y rotación) y `Simulator.select` permiten extender las pruebas a los siguientes ítems.
+Podés definir `ANDROID_SERIAL` para otro emulador descartable y adaptar `ANDROID_HOME` a tu SDK. La prueba usa el `Handler` y las rondas del simulador real en `127.0.0.1:8766`, redirige temporalmente el puerto 8765 del dispositivo y restaura la redirección y la configuración de rotación al terminar. No detiene el simulador habitual del host en 8765. Comprueba filas y contador exactos, el límite 29/30/76, rotación real, recuperación de todas las filas sin red y actualización a B. El ítem 2 comprueba la ficha fuera del filtro, su actualización A → B y el cierre de la selección retirada. Los helpers `Device` (árbol UiAutomator, pulsaciones, esperas, filas y rotación) y `Simulator.select` permiten extender las pruebas a los siguientes ítems.
 
 La API GET /fleet devuelve un arreglo JSON con id, sector y battery (entero porcentual). Cada respuesta representa el conjunto completo del momento. El cliente reemplaza su copia SQLite al actualizar. En cada arranque muestra la copia local. No se requiere robot físico, clave ni cuenta.
